@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Search Builder</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f5f4f0;
+    --surface: #ffffff;
+    --border: #d8d5cc;
+    --text: #1a1917;
+    --text-dim: #6b6860;
+    --text-hint: #a8a49c;
+    --accent: #185FA5;
+    --accent-pale: #e6f1fb;
+    --accent-dark: #0c447c;
+    --danger: #a32d2d;
+    --success: #3b6d11;
+    --radius: 10px;
+    --radius-lg: 14px;
+  }
+
+  body {
+    font-family: 'Georgia', 'Times New Roman', serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 2.5rem 2rem 5rem;
+    font-size: 16px;
+  }
+
+  .page-header {
+    max-width: 980px;
+    margin: 0 auto 2.5rem;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 1.25rem;
+    display: flex;
+    align-items: baseline;
+    gap: 1rem;
+  }
+
+  .page-header h1 {
+    font-size: 1.7rem;
+    font-weight: normal;
+    letter-spacing: -0.02em;
+  }
+
+  .page-header span {
+    font-size: 0.9rem;
+    color: var(--text-hint);
+    font-family: 'Courier New', monospace;
+  }
+
+  .main {
+    max-width: 980px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 2.5rem;
+  }
+
+  .section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+  }
+
+  .section-header {
+    padding: 1.1rem 1.5rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .section-header h2 {
+    font-size: 0.85rem;
+    font-weight: normal;
+    font-family: 'Courier New', monospace;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    flex: 1;
+  }
+
+  .section-body { padding: 1.5rem; }
+
+  .input-label {
+    font-size: 0.95rem;
+    color: var(--text-dim);
+    margin-bottom: 0.55rem;
+    font-family: 'Courier New', monospace;
+  }
+
+  .input-label strong {
+    color: var(--text);
+    font-weight: normal;
+    border-bottom: 1px dashed var(--border);
+  }
+
+  textarea.main-input {
+    width: 100%;
+    min-height: 148px;
+    resize: vertical;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 0.9rem 1.1rem;
+    font-family: 'Courier New', monospace;
+    font-size: 1.05rem;
+    color: var(--text);
+    background: var(--bg);
+    line-height: 1.9;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  textarea.main-input:focus { border-color: var(--accent); }
+  textarea.main-input::placeholder { color: var(--text-hint); font-style: italic; }
+
+  .toolbar {
+    margin-top: 0.65rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+  }
+
+  .quote-toggle {
+    font-family: 'Courier New', monospace;
+    font-size: 0.88rem;
+    padding: 0.38rem 0.9rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--text-dim);
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+    user-select: none;
+  }
+
+  .quote-toggle:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-pale); }
+  .quote-toggle.active { background: var(--accent-pale); border-color: #85b7eb; color: var(--accent-dark); }
+
+  .hint {
+    font-size: 0.83rem;
+    color: var(--text-hint);
+    font-family: 'Courier New', monospace;
+  }
+
+  hr.soft { border: none; border-top: 1px solid var(--border); margin: 1.25rem 0; }
+
+  .output-area { position: relative; }
+
+  .output-label {
+    font-size: 0.78rem;
+    font-family: 'Courier New', monospace;
+    color: var(--text-hint);
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    margin-bottom: 0.4rem;
+  }
+
+  .output-highlighted {
+    width: 100%;
+    min-height: 76px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1rem 5rem 1rem 1.1rem;
+    font-family: 'Courier New', monospace;
+    font-size: 1.05rem;
+    background: var(--bg);
+    line-height: 1.85;
+    word-break: break-word;
+    cursor: text;
+    user-select: all;
+  }
+
+  .copy-btn {
+    position: absolute;
+    bottom: 0.6rem;
+    right: 0.6rem;
+    font-family: 'Courier New', monospace;
+    font-size: 0.82rem;
+    padding: 0.38rem 0.8rem;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--text-dim);
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+  }
+
+  .copy-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-pale); }
+  .copy-btn.copied { color: var(--success); border-color: #639922; background: #eaf3de; }
+
+  .hl-or  { color: #854f0b; font-weight: bold; }
+  .hl-and { color: var(--accent-dark); font-weight: bold; }
+  .hl-adj { color: #3b6d11; font-weight: bold; }
+  .hl-q   { color: #533489; }
+
+  .prox-controls {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.25rem;
+  }
+
+  .prox-controls label {
+    font-size: 0.92rem;
+    color: var(--text-dim);
+    font-family: 'Courier New', monospace;
+  }
+
+  .prox-controls select,
+  .prox-controls input[type="number"] {
+    font-family: 'Courier New', monospace;
+    font-size: 0.92rem;
+    padding: 0.42rem 0.65rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg);
+    color: var(--text);
+    outline: none;
+  }
+
+  .prox-controls select:focus,
+  .prox-controls input[type="number"]:focus { border-color: var(--accent); }
+  .prox-controls input[type="number"] { width: 70px; }
+
+  .prox-groups {
+    display: flex;
+    align-items: flex-start;
+    gap: 0;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 0.75rem;
+  }
+
+  .prox-group-wrap {
+    display: flex;
+    align-items: flex-start;
+    flex-shrink: 0;
+  }
+
+  .prox-group {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 0.85rem;
+    width: 215px;
+    flex-shrink: 0;
+  }
+
+  .prox-group-top {
+    font-size: 0.8rem;
+    font-family: 'Courier New', monospace;
+    color: var(--text-hint);
+    margin-bottom: 0.5rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .prox-group textarea {
+    width: 100%;
+    min-height: 130px;
+    resize: vertical;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 0.65rem 0.8rem;
+    font-family: 'Courier New', monospace;
+    font-size: 0.98rem;
+    color: var(--text);
+    background: var(--surface);
+    line-height: 1.85;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  .prox-group textarea:focus { border-color: var(--accent); }
+  .prox-group textarea::placeholder { color: var(--text-hint); font-style: italic; }
+
+  .remove-group-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--text-hint);
+    font-size: 1rem;
+    padding: 0 2px;
+    border-radius: 4px;
+    line-height: 1;
+    transition: color 0.15s;
+  }
+
+  .remove-group-btn:hover { color: var(--danger); }
+
+  .prox-connector {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0 6px;
+    padding-top: 2.8rem;
+    flex-shrink: 0;
+    gap: 3px;
+  }
+
+  .prox-connector .line { width: 1px; height: 10px; background: var(--border); }
+
+  .prox-connector .op-label {
+    font-family: 'Courier New', monospace;
+    font-size: 0.8rem;
+    font-weight: bold;
+    color: var(--accent);
+    background: var(--accent-pale);
+    border: 1px solid #b5d4f4;
+    border-radius: 4px;
+    padding: 3px 8px;
+    white-space: nowrap;
+  }
+
+  .add-group-btn {
+    margin-top: 1rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-family: 'Courier New', monospace;
+    font-size: 0.9rem;
+    color: var(--accent);
+    background: var(--accent-pale);
+    border: 1px solid #b5d4f4;
+    border-radius: var(--radius);
+    padding: 0.48rem 1.1rem;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+  }
+
+  .add-group-btn:hover { background: #d0e8f8; border-color: #85b7eb; }
+</style>
+</head>
+<body>
+
+<header class="page-header">
+  <h1>Search Builder</h1>
+  <span>Ovid / Embase</span>
+</header>
+
+<main class="main">
+
+  <!-- Boolean OR -->
+  <div class="section">
+    <div class="section-header">
+      <h2>Boolean OR search</h2>
+    </div>
+    <div class="section-body">
+      <p class="input-label">Enter terms &mdash; <strong>one term per line</strong></p>
+      <textarea class="main-input" id="or-input"
+        placeholder="migraine&#10;migraine headache&#10;hemicrania&#10;headache disorder"></textarea>
+      <div class="toolbar">
+        <button class="quote-toggle" id="or-quote-btn" onclick="toggleQuotes('or')">
+          &ldquo;&nbsp;&rdquo;&ensp;force quotes
+        </button>
+        <span class="hint">Multi-word terms quoted automatically &nbsp;&middot;&nbsp; Toggle to quote all terms</span>
+      </div>
+      <hr class="soft">
+      <div class="output-area">
+        <p class="output-label">Output</p>
+        <div class="output-highlighted" id="or-output-hl"></div>
+        <button class="copy-btn" id="or-copy" onclick="copyOutput('or')">copy</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Proximity -->
+  <div class="section">
+    <div class="section-header">
+      <h2>Proximity search</h2>
+    </div>
+    <div class="section-body">
+      <div class="prox-controls">
+        <label>Operator</label>
+        <select id="prox-op" onchange="updateConnectorLabels(); updateProxOutput();">
+          <option value="ADJ">ADJ</option>
+          <option value="NEAR">NEAR</option>
+        </select>
+        <label>Distance</label>
+        <input type="number" id="prox-n" value="3" min="1" max="99"
+               oninput="updateConnectorLabels(); updateProxOutput();">
+        <button class="quote-toggle" id="prox-quote-btn" onclick="toggleQuotes('prox')">
+          &ldquo;&nbsp;&rdquo;&ensp;force quotes
+        </button>
+      </div>
+
+      <div class="prox-groups" id="prox-groups"></div>
+      <button class="add-group-btn" onclick="addProxGroup()">+ add group</button>
+
+      <hr class="soft">
+      <div class="output-area">
+        <p class="output-label">Output</p>
+        <div class="output-highlighted" id="prox-output-hl"></div>
+        <button class="copy-btn" id="prox-copy" onclick="copyOutput('prox')">copy</button>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+  var proxGroups = [];
+  var proxIdCounter = 0;
+  var proxContents = {};
+  var orForceQuotes = false;
+  var proxForceQuotes = false;
+
+  function escHtml(s) {
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function fmtTerm(t, forceQuotes) {
+    t = t.trim();
+    if (!t) return null;
+    t = t.replace(/^["'\u201C\u201D]+|["'\u201C\u201D]+$/g, '');
+    if (!t) return null;
+    if (forceQuotes || /\s/.test(t)) return '"' + t + '"';
+    return t;
+  }
+
+  function parseTerms(text, forceQuotes) {
+    return text.split('\n').map(function(l){ return fmtTerm(l, forceQuotes); }).filter(Boolean);
+  }
+
+  function buildOrGroup(terms) {
+    if (!terms.length) return '';
+    if (terms.length === 1) return terms[0];
+    return '(' + terms.join(' OR ') + ')';
+  }
+
+  function highlight(str) {
+    if (!str) return '<span style="color:var(--text-hint);font-style:italic;">Enter terms above to build the search string.</span>';
+    var s = escHtml(str);
+    s = s.replace(/\bAND\b/g, '<span class="hl-and">AND</span>');
+    s = s.replace(/\bOR\b/g,  '<span class="hl-or">OR</span>');
+    s = s.replace(/\bADJ\d+\b/g, function(m){ return '<span class="hl-adj">' + m + '</span>'; });
+    s = s.replace(/\bNEAR\/\d+\b/g, function(m){ return '<span class="hl-adj">' + m + '</span>'; });
+    s = s.replace(/&quot;([^&]|&amp;|&lt;|&gt;)*?&quot;/g, function(m){ return '<span class="hl-q">' + m + '</span>'; });
+    return s;
+  }
+
+  function updateOrOutput() {
+    var raw = document.getElementById('or-input').value;
+    var terms = parseTerms(raw, orForceQuotes);
+    var str = buildOrGroup(terms);
+    var el = document.getElementById('or-output-hl');
+    el.innerHTML = highlight(str);
+    el._plain = str;
+  }
+
+  function updateProxOutput() {
+    var op = document.getElementById('prox-op').value;
+    var n  = parseInt(document.getElementById('prox-n').value) || 3;
+    var opStr = op === 'ADJ' ? 'ADJ' + n : 'NEAR/' + n;
+
+    var groups = proxGroups.map(function(id){
+      return parseTerms(proxContents[id] || '', proxForceQuotes);
+    }).filter(function(g){ return g.length > 0; });
+
+    var str = '';
+    if (groups.length >= 2) {
+      str = groups.map(buildOrGroup).join(' ' + opStr + ' ');
+    } else if (groups.length === 1) {
+      str = buildOrGroup(groups[0]);
+    }
+
+    var el = document.getElementById('prox-output-hl');
+    el.innerHTML = highlight(str);
+    el._plain = str;
+  }
+
+  function toggleQuotes(which) {
+    if (which === 'or') {
+      orForceQuotes = !orForceQuotes;
+      document.getElementById('or-quote-btn').classList.toggle('active', orForceQuotes);
+      updateOrOutput();
+    } else {
+      proxForceQuotes = !proxForceQuotes;
+      document.getElementById('prox-quote-btn').classList.toggle('active', proxForceQuotes);
+      updateProxOutput();
+    }
+  }
+
+  function getOpLabel() {
+    var op = document.getElementById('prox-op').value;
+    var n  = parseInt(document.getElementById('prox-n').value) || 3;
+    return op === 'ADJ' ? 'ADJ' + n : 'NEAR/' + n;
+  }
+
+  function updateConnectorLabels() {
+    var label = getOpLabel();
+    document.querySelectorAll('[id^="conn-label-"]').forEach(function(el){ el.textContent = label; });
+  }
+
+  function renderProxGroups() {
+    var container = document.getElementById('prox-groups');
+    container.innerHTML = '';
+    var label = getOpLabel();
+
+    proxGroups.forEach(function(id, idx) {
+      var wrap = document.createElement('div');
+      wrap.className = 'prox-group-wrap';
+
+      if (idx > 0) {
+        var conn = document.createElement('div');
+        conn.className = 'prox-connector';
+        conn.innerHTML =
+          '<div class="line"></div>' +
+          '<div class="op-label" id="conn-label-' + idx + '">' + escHtml(label) + '</div>' +
+          '<div class="line"></div>';
+        wrap.appendChild(conn);
+      }
+
+      var group = document.createElement('div');
+      group.className = 'prox-group';
+
+      var top = document.createElement('div');
+      top.className = 'prox-group-top';
+      var groupLabel = document.createElement('span');
+      groupLabel.textContent = '( group ' + (idx + 1) + ' )';
+      top.appendChild(groupLabel);
+
+      if (proxGroups.length > 2) {
+        var removeBtn = document.createElement('button');
+        removeBtn.className = 'remove-group-btn';
+        removeBtn.title = 'Remove group';
+        removeBtn.textContent = '✕';
+        (function(capturedId){ removeBtn.onclick = function(){ removeProxGroup(capturedId); }; })(id);
+        top.appendChild(removeBtn);
+      }
+
+      var ta = document.createElement('textarea');
+      ta.placeholder = 'migraine\nhemicrania\nmigraine headache';
+      ta.value = proxContents[id] || '';
+      (function(capturedId){
+        ta.addEventListener('input', function(){
+          proxContents[capturedId] = ta.value;
+          updateProxOutput();
+        });
+      })(id);
+
+      group.appendChild(top);
+      group.appendChild(ta);
+      wrap.appendChild(group);
+      container.appendChild(wrap);
+    });
+
+    updateProxOutput();
+  }
+
+  function addProxGroup() {
+    proxIdCounter++;
+    proxContents[proxIdCounter] = '';
+    proxGroups.push(proxIdCounter);
+    renderProxGroups();
+  }
+
+  function removeProxGroup(id) {
+    proxGroups = proxGroups.filter(function(x){ return x !== id; });
+    delete proxContents[id];
+    renderProxGroups();
+  }
+
+  async function copyOutput(which) {
+    var el = document.getElementById(which + '-output-hl');
+    var text = el._plain || '';
+    if (!text) return;
+    try { await navigator.clipboard.writeText(text); }
+    catch(e) {
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select(); document.execCommand('copy');
+      document.body.removeChild(ta);
+    }
+    var btn = document.getElementById(which + '-copy');
+    btn.textContent = 'copied \u2713';
+    btn.classList.add('copied');
+    setTimeout(function(){ btn.textContent = 'copy'; btn.classList.remove('copied'); }, 1800);
+  }
+
+  document.getElementById('or-input').addEventListener('input', updateOrOutput);
+
+  proxIdCounter = 1; proxContents[1] = ''; proxGroups = [1];
+  proxIdCounter = 2; proxContents[2] = ''; proxGroups.push(2);
+  renderProxGroups();
+  updateOrOutput();
+</script>
+</body>
+</html>
